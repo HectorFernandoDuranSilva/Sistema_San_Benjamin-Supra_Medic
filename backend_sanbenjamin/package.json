@@ -5,7 +5,7 @@
   "scripts": {
     "start:dev": "nest start --watch",
     "build": "nest build",
-    "start": "node dist/src/main.js",
+    "start": "prisma migrate deploy && npm run seed && node dist/main.js",
     "test": "jest",
     "seed": "node prisma/seed.js",
     "db:setup": "prisma migrate deploy && npm run seed"
