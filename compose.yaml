@@ -1,0 +1,46 @@
+services:
+  db:
+    image: docker.io/library/postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sis257_sanbenjamin}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sanbenjamin_dev}
+    volumes:
+      - sanbenjamin_db:/var/lib/postgresql/data
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: ./backend_sanbenjamin
+      dockerfile: Containerfile
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-sanbenjamin_dev}@db:5432/${POSTGRES_DB:-sis257_sanbenjamin}
+      JWT_SECRET: ${JWT_SECRET:-cambia_este_secreto}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173,http://127.0.0.1:5173}
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    command: ["sh", "-c", "until npx prisma migrate deploy; do sleep 2; done; npm run seed; npm start"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend_sanbenjamin
+      dockerfile: Containerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000/api}
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  sanbenjamin_db:

@@ -1,0 +1,35 @@
+name: Backend NestJS
+
+on:
+  push:
+    paths:
+      - 'backend_sanbenjamin/**'
+      - '.github/workflows/backend.yml'
+  pull_request:
+    paths:
+      - 'backend_sanbenjamin/**'
+      - '.github/workflows/backend.yml'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend_sanbenjamin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend_sanbenjamin/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Build backend
+        run: npm run build
+      - name: Run unit tests
+        run: npm test -- --runInBand
