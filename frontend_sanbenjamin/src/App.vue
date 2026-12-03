@@ -111,10 +111,30 @@ function startQuotationEdit(q) { quotationEditing.value = q; Object.assign(quota
 function cancelQuotationEdit() { quotationEditing.value = null; Object.assign(quotationForm, { customerId: '', productId: '', quantity: 1, unitPrice: 0 }); }
 async function saveQuotationEdit() { await api.put(`/quotations/${quotationEditing.value.id}`, { customerId: quotationForm.customerId ? Number(quotationForm.customerId) : undefined, items: [{ productId: Number(quotationForm.productId), quantity: Number(quotationForm.quantity), unitPrice: Number(quotationForm.unitPrice) }] }); notice.value = 'Cotización actualizada'; cancelQuotationEdit(); await loadData(); }
 async function cancelQuotation(id) { if (!confirm('¿Anular esta cotización?')) return; await api.post(`/quotations/${id}/cancel`); notice.value = 'Cotización anulada'; await loadData(); }
-async function createUser() { await api.post('/users', userForm); Object.assign(userForm, { name: '', username: '', password: '', role: 'OPERATOR' }); notice.value = 'Usuario creado'; await loadData(); }
+async function createUser() {
+  try {
+    await api.post('/users', userForm);
+    Object.assign(userForm, { name: '', username: '', password: '', role: 'OPERATOR' });
+    notice.value = 'Usuario creado';
+    await loadData();
+  } catch (e) {
+    const message = e.response?.data?.message;
+    error.value = Array.isArray(message) ? message.join(', ') : message || 'No fue posible crear el usuario';
+  }
+}
 function startUserEdit(row) { userEditing.value = row; Object.assign(userEditForm, { name: row.name, username: row.username, password: '', role: row.role, active: row.active }); }
 function cancelUserEdit() { userEditing.value = null; Object.assign(userEditForm, { name: '', username: '', password: '', role: 'OPERATOR', active: true }); }
-async function saveUserEdit() { await api.put(`/users/${userEditing.value.id}`, { ...userEditForm, password: userEditForm.password || undefined }); notice.value = 'Usuario actualizado'; cancelUserEdit(); await loadData(); }
+async function saveUserEdit() {
+  try {
+    await api.put(`/users/${userEditing.value.id}`, { ...userEditForm, password: userEditForm.password || undefined });
+    notice.value = 'Usuario actualizado';
+    cancelUserEdit();
+    await loadData();
+  } catch (e) {
+    const message = e.response?.data?.message;
+    error.value = Array.isArray(message) ? message.join(', ') : message || 'No fue posible actualizar el usuario';
+  }
+}
 async function deactivateUser(id) { if (!confirm('¿Desactivar este usuario?')) return; await api.delete(`/users/${id}`); notice.value = 'Usuario desactivado'; await loadData(); }
 async function saveSetting() { await api.post('/settings', settingForm); Object.assign(settingForm, { key: '', value: '' }); notice.value = 'Configuración guardada'; await loadData(); }
 async function createLot() { await api.post('/inventory/lots', { productId: Number(lotForm.productId), code: lotForm.code, expiryDate: lotForm.expiryDate || undefined, quantity: Number(lotForm.quantity) }); Object.assign(lotForm, { productId: '', code: '', expiryDate: '', quantity: 0 }); notice.value = 'Lote creado'; await loadData(); }
